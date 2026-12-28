@@ -34,11 +34,15 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
       backdrop-filter: blur(8px);
     }
+    .board-frame, #gameCanvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     .board-frame {
       background: #070b14;
       border: 2px solid rgba(251, 191, 36, 0.45);
       box-shadow: 0 0 24px rgba(251, 191, 36, 0.14), inset 0 0 20px rgba(0, 0, 0, 0.8);
-      touch-action: none;
     }
     .ctrl-btn {
       user-select: none;
@@ -224,11 +228,10 @@
         <div class="text-[11px] text-slate-400 pt-0.5">PC: Arrow keys, Space to drop, C to hold, P to pause.</div>
       </div>
 
-      <!-- Settings Toggles -->
-      <div class="grid grid-cols-3 gap-1.5 mb-3">
-        <button id="menuMuteBtn" type="button" class="ctrl-btn py-2 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-100">🔊 Sound</button>
-        <button id="swipeToggleBtn" type="button" class="ctrl-btn py-2 px-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/60 text-xs font-semibold text-white">👆 Touch: On</button>
-        <button id="btnsToggleBtn" type="button" class="ctrl-btn py-2 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-300">Buttons: Off</button>
+      <!-- Settings Toggles (Defaults to Touchscreen on every launch) -->
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button id="menuMuteBtn" type="button" class="ctrl-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-100">🔊 Sound</button>
+        <button id="controlModeBtn" type="button" class="ctrl-btn py-2 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/60 text-xs font-semibold text-white">👆 Touchscreen</button>
       </div>
 
       <!-- Primary Actions -->
@@ -366,8 +369,7 @@
       const closeInfoBtn = document.getElementById('closeInfoBtn');
       const menuHoldBtn = document.getElementById('menuHoldBtn');
       const menuMuteBtn = document.getElementById('menuMuteBtn');
-      const swipeToggleBtn = document.getElementById('swipeToggleBtn');
-      const btnsToggleBtn = document.getElementById('btnsToggleBtn');
+      const controlModeBtn = document.getElementById('controlModeBtn');
       const menuResumeBtn = document.getElementById('menuResumeBtn');
       const menuRestartBtn = document.getElementById('menuRestartBtn');
 
@@ -449,8 +451,6 @@
       let showButtons = false;
       try {
         bestScore = parseInt(localStorage.getItem('charlie_tetris_best') || '0', 10) || 0;
-        if (localStorage.getItem('charlie_tetris_swipe') === '0') swipeEnabled = false;
-        if (localStorage.getItem('charlie_tetris_btns') === '1') showButtons = true;
       } catch (e) {}
 
       function createEmptyBoard() {
@@ -647,21 +647,16 @@
         menuMuteBtn.textContent = label;
       }
 
-      function updateSwipeToggleUI() {
-        swipeToggleBtn.textContent = swipeEnabled ? '👆 Touch: On' : '👆 Touch: Off';
-        swipeToggleBtn.className = swipeEnabled
-          ? 'ctrl-btn py-2 px-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/60 text-xs font-semibold text-white'
-          : 'ctrl-btn py-2 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-400';
-      }
-
-      function updateButtonsToggleUI() {
-        btnsToggleBtn.textContent = showButtons ? 'Buttons: On' : 'Buttons: Off';
-        btnsToggleBtn.className = showButtons
-          ? 'ctrl-btn py-2 px-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 border border-amber-300/60 text-xs font-bold text-slate-950'
-          : 'ctrl-btn py-2 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-300';
+      function updateControlModeUI() {
         if (showButtons) {
+          swipeEnabled = false;
+          controlModeBtn.textContent = '🎮 Mode: Buttons';
+          controlModeBtn.className = 'ctrl-btn py-2 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 border border-amber-300/60 text-xs font-bold text-slate-950';
           touchControls.classList.remove('hidden');
         } else {
+          swipeEnabled = true;
+          controlModeBtn.textContent = '👆 Mode: Touch';
+          controlModeBtn.className = 'ctrl-btn py-2 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/60 text-xs font-semibold text-white';
           touchControls.classList.add('hidden');
         }
         resizeBoard();
@@ -1229,64 +1224,86 @@
       bindRepeatButton('btnRotate', rotatePiece, 0);
       bindRepeatButton('btnDrop', hardDrop, 0);
 
-      // Direct Swipe & Tap Gestures on Board
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let touchLastX = 0;
-      let touchDownRefY = 0;
-      let touchStartTime = 0;
-      let touchMoved = false;
-      let didHardDrop = false;
+      // Unified Pointer + Touch Gestures on Board & Play Area
+      // Tap = Rotate | Slide Left/Right = Move | Slide Down = Hard Drop to Bottom
+      let activePointerId = null;
+      let pStartX = 0;
+      let pStartY = 0;
+      let pLastX = 0;
+      let pDownRefY = 0;
+      let pStartTime = 0;
+      let pMoved = false;
+      let pDidHardDrop = false;
 
-      boardWrap.addEventListener('touchstart', (e) => {
-        if (!swipeEnabled || state !== 'playing' || celebration || e.touches.length !== 1) return;
-        ensureAudio();
-        const t = e.touches[0];
-        touchStartX = touchLastX = t.clientX;
-        touchStartY = touchDownRefY = t.clientY;
-        touchStartTime = performance.now();
-        touchMoved = false;
-        didHardDrop = false;
-      }, { passive: true });
-
-      boardWrap.addEventListener('touchmove', (e) => {
-        if (!swipeEnabled || state !== 'playing' || celebration || e.touches.length !== 1) return;
+      function onGestureStart(e) {
+        if (!swipeEnabled || state !== 'playing' || celebration) return;
+        if (e.target.closest('button')) return;
+        if (activePointerId !== null) return;
         e.preventDefault();
-        if (didHardDrop) return;
-        const t = e.touches[0];
-        const stepX = Math.max(20, cellSize * 0.85);
-        const dx = t.clientX - touchLastX;
+        ensureAudio();
+        activePointerId = e.pointerId;
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        pStartX = pLastX = e.clientX;
+        pStartY = pDownRefY = e.clientY;
+        pStartTime = performance.now();
+        pMoved = false;
+        pDidHardDrop = false;
+      }
+
+      function onGestureMove(e) {
+        if (e.pointerId !== activePointerId) return;
+        if (!swipeEnabled || state !== 'playing' || celebration) {
+          activePointerId = null;
+          return;
+        }
+        e.preventDefault();
+        if (pDidHardDrop) return;
+
+        const stepX = Math.max(16, cellSize * 0.72);
+        const dx = e.clientX - pLastX;
 
         if (Math.abs(dx) >= stepX) {
           const steps = Math.trunc(dx / stepX);
           for (let i = 0; i < Math.abs(steps); i++) {
             moveHorizontal(steps > 0 ? 1 : -1);
           }
-          touchLastX += steps * stepX;
-          touchDownRefY = t.clientY;
-          touchMoved = true;
+          pLastX += steps * stepX;
+          pDownRefY = e.clientY;
+          pMoved = true;
           return;
         }
 
-        const downDist = t.clientY - touchDownRefY;
-        const sideDrift = Math.abs(t.clientX - touchLastX);
-        const dropThreshold = Math.max(46, cellSize * 1.55);
-        if (downDist >= dropThreshold && downDist > sideDrift * 1.35) {
+        const downDist = e.clientY - pDownRefY;
+        const sideDrift = Math.abs(e.clientX - pLastX);
+        const dropThreshold = Math.max(36, cellSize * 1.15);
+        if (downDist >= dropThreshold && downDist > sideDrift * 1.1) {
           hardDrop();
-          didHardDrop = true;
-          touchMoved = true;
+          pDidHardDrop = true;
+          pMoved = true;
         }
-      }, { passive: false });
+      }
 
-      boardWrap.addEventListener('touchend', (e) => {
+      function onGestureEnd(e) {
+        if (e.pointerId !== activePointerId) return;
+        activePointerId = null;
         if (!swipeEnabled || state !== 'playing' || celebration) return;
-        const elapsed = performance.now() - touchStartTime;
-        const t = e.changedTouches[0];
-        const totalDist = Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY);
-        if (!touchMoved && !didHardDrop && totalDist < 15 && elapsed < 280) {
+        const elapsed = performance.now() - pStartTime;
+        const totalDist = Math.hypot(e.clientX - pStartX, e.clientY - pStartY);
+        if (!pMoved && !pDidHardDrop && totalDist < 18 && elapsed < 350) {
           rotatePiece();
         }
-      }, { passive: true });
+      }
+
+      function onGestureCancel(e) {
+        if (e.pointerId === activePointerId) {
+          activePointerId = null;
+        }
+      }
+
+      boardWrap.addEventListener('pointerdown', onGestureStart);
+      window.addEventListener('pointermove', onGestureMove, { passive: false });
+      window.addEventListener('pointerup', onGestureEnd);
+      window.addEventListener('pointercancel', onGestureCancel);
 
       // UI Buttons
       playBtn.addEventListener('click', () => {
@@ -1319,16 +1336,9 @@
       muteBtn.addEventListener('click', toggleMute);
       menuMuteBtn.addEventListener('click', toggleMute);
 
-      swipeToggleBtn.addEventListener('click', () => {
-        swipeEnabled = !swipeEnabled;
-        try { localStorage.setItem('charlie_tetris_swipe', swipeEnabled ? '1' : '0'); } catch (e) {}
-        updateSwipeToggleUI();
-      });
-
-      btnsToggleBtn.addEventListener('click', () => {
+      controlModeBtn.addEventListener('click', () => {
         showButtons = !showButtons;
-        try { localStorage.setItem('charlie_tetris_btns', showButtons ? '1' : '0'); } catch (e) {}
-        updateButtonsToggleUI();
+        updateControlModeUI();
       });
 
       window.addEventListener('resize', resizeBoard);
@@ -1352,9 +1362,7 @@
         board = createEmptyBoard();
         updateHUD();
         updateMuteUI();
-        updateSwipeToggleUI();
-        updateButtonsToggleUI();
-        resizeBoard();
+        updateControlModeUI();
       };
     })();
   </script>
