@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ben Affleck's AI Startup — Animated Story</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    .phone-shell {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .caption-banner {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.16);
+      min-height: 98px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .stage-box {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      min-height: 360px;
+      max-height: 68vh;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #1e293b;
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+    #storyCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .caption-fade {
+      animation: fadePop 0.3s ease;
+    }
+    @keyframes fadePop {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+
+    <!-- 1. Prominent One-Line Explanation Banner at the Top -->
+    <header class="caption-banner">
+      <h1 id="oneLiner" class="text-base sm:text-lg font-bold text-white leading-snug">
+        In 2022, Ben Affleck decided to start his own AI filmmaking company called InterPositive. He wanted to build AI tools designed specifically for real movie sets.
+      </h1>
+    </header>
+
+    <!-- 2. Previous / Next Controls Directly Under the Banner -->
+    <nav class="grid grid-cols-2 gap-2">
+      <button id="prevBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold text-sm transition flex items-center justify-center gap-2">
+        <span>←</span><span>Previous</span>
+      </button>
+      <button id="nextBtn" type="button" class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2">
+        <span id="nextLabel">Next</span><span>→</span>
+      </button>
+    </nav>
+
+    <!-- 3. Portrait-Friendly Cartoon Animation Stage Underneath -->
+    <main class="stage-box">
+      <canvas id="storyCanvas"></canvas>
+    </main>
+
+    <!-- Return to Home -->
+    <a href="index.html" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm text-center transition no-underline">
+      ← Return to Home
+    </a>
+
+  </div>
+
+  <script>
+    (function () {
+      const SCENES = [
+        { line: 'In 2022, Ben Affleck decided to start his own AI filmmaking company called InterPositive. He wanted to build AI tools designed specifically for real movie sets.' },
+        { line: 'He kept the startup completely secret ("in stealth") for almost four years. A quiet team of 16 engineers, researchers, and creatives built it behind closed doors.' },
+        { line: 'Instead of scraping other people\'s movies, he spent 8 months filming his own cinema footage. That gave him a legally clean dataset to train his AI.' },
+        { line: 'The AI works on a movie\'s own raw footage to fix lighting, backgrounds, and stunt wires. It leaves the real actors\' performances completely untouched.' },
+        { line: 'In March 2026, Netflix bought the startup for a reported $587 million. Affleck called his approach ethical because no copyrighted work was stolen.' },
+        { line: 'The cynical view: automating lighting, color, and effects still wipes out crew jobs behind the camera. Fewer reshoots mean fewer hours for VFX and lighting workers.' },
+        { line: 'The irony: fixing copyright protects Affleck\'s own top-tier roles as an actor and director. Meanwhile, the jobs being automated sit below his pay grade.' },
+        { line: 'What do you think? Is Affleck\'s AI startup truly ethical because it respects copyright—or is it a $587M cash-in that sacrifices crew jobs while keeping his own safe?' }
+      ];
+
+      let current = 0;
+      let sceneTime = 0;
+      let lastTs = 0;
+      let rafId = null;
+
+      // Auto background music + first-time-only narration state
+      let audioCtx = null;
+      let musicTimer = null;
+      let musicStep = 0;
+      const spokenScenes = new Set();
+
+      // Gentle ambient cinema arpeggio (Cmaj7 -> Am7 -> Fmaj7 -> G6)
+      const MELODY_NOTES = [
+        261.63, 329.63, 392.00, 493.88,
+        220.00, 261.63, 329.63, 392.00,
+        174.61, 220.00, 261.63, 329.63,
+        196.00, 246.94, 293.66, 329.63
+      ];
+
+      function playMusicTick() {
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const now = audioCtx.currentTime;
+          const freq = MELODY_NOTES[musicStep % MELODY_NOTES.length];
+          musicStep++;
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.028, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.72);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.76);
+
+          if ((musicStep - 1) % 4 === 0) {
+            const bass = audioCtx.createOscillator();
+            const bGain = audioCtx.createGain();
+            bass.type = 'sine';
+            bass.frequency.setValueAtTime(freq / 2, now);
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.linearRampToValueAtTime(0.024, now + 0.12);
+            bGain.gain.exponentialRampToValueAtTime(0.0006, now + 1.7);
+            bass.connect(bGain);
+            bGain.connect(audioCtx.destination);
+            bass.start(now);
+            bass.stop(now + 1.75);
+          }
+        } catch (e) {}
+      }
+
+      function ensureMusicStarted() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          if (!musicTimer) {
+            playMusicTick();
+            musicTimer = setInterval(playMusicTick, 580);
+          }
+        } catch (e) {}
+      }
+
+      function stopSpeech() {
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+
+      function speakIfFirstTime(idx) {
+        if (spokenScenes.has(idx)) return;
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(SCENES[idx].line);
+          utter.lang = 'en-US';
+          utter.rate = 0.96;
+          utter.pitch = 1.0;
+          utter.onstart = function () {
+            spokenScenes.add(idx);
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      const canvas = document.getElementById('storyCanvas');
+      const ctx = canvas.getContext('2d');
+      const oneLiner = document.getElementById('oneLiner');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const nextLabel = document.getElementById('nextLabel');
+
+      let W = 400;
+      let H = 500;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(280, rect.width);
+        H = Math.max(320, rect.height);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function clamp(v, a, b) {
+        return Math.max(a, Math.min(b, v));
+      }
+
+      function easeOutBack(t) {
+        const x = clamp(t, 0, 1);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      }
+
+      function easeOutCubic(t) {
+        const x = clamp(t, 0, 1);
+        return 1 - Math.pow(1 - x, 3);
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawBackdrop(topColor, botColor, floorRatio) {
+        const fy = H * (floorRatio || 0.84);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, topColor);
+        g.addColorStop(1, botColor);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.fillRect(0, fy, W, H - fy);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, fy);
+        ctx.lineTo(W, fy);
+        ctx.stroke();
+      }
+
+      // Friendly cartoon filmmaker character
+      function drawFilmmaker(x, y, s, t, opts) {
+        const pose = (opts && opts.pose) || 'idle';
+        const bob = Math.sin(t * 2.6) * 2.8 * s;
+        const blink = (t % 4.2) > 4.05;
+
+        ctx.save();
+        ctx.translate(x, y + bob);
+
+        // Ground shadow
+        ctx.beginPath();
+        ctx.ellipse(0, 108 * s, 44 * s, 10 * s, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fill();
+
+        // Legs
+        ctx.fillStyle = '#1e293b';
+        roundRect(-24 * s, 54 * s, 20 * s, 52 * s, 8 * s);
+        ctx.fill();
+        roundRect(4 * s, 54 * s, 20 * s, 52 * s, 8 * s);
+        ctx.fill();
+
+        // Shoes
+        ctx.fillStyle = '#0f172a';
+        roundRect(-28 * s, 96 * s, 26 * s, 12 * s, 5 * s);
+        ctx.fill();
+        roundRect(2 * s, 96 * s, 26 * s, 12 * s, 5 * s);
+        ctx.fill();
+
+        // Blazer
+        ctx.fillStyle = '#334155';
+        roundRect(-36 * s, -8 * s, 72 * s, 68 * s, 18 * s);
+        ctx.fill();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+
+        // White V-neck tee
+        ctx.beginPath();
+        ctx.moveTo(-12 * s, -8 * s);
+        ctx.lineTo(12 * s, -8 * s);
+        ctx.lineTo(0, 22 * s);
+        ctx.closePath();
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fill();
+
+        // Arms
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 14 * s;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        if (pose === 'shrug') {
+          ctx.moveTo(-34 * s, 4 * s);
+          ctx.lineTo(-56 * s, -12 * s);
+        } else {
+          ctx.moveTo(-34 * s, 6 * s);
+          ctx.lineTo(-46 * s, 42 * s);
+        }
+        ctx.stroke();
+
+        ctx.beginPath();
+        if (pose === 'shhh') {
+          ctx.moveTo(34 * s, 6 * s);
+          ctx.lineTo(12 * s, -22 * s);
+        } else if (pose === 'pointUp') {
+          ctx.moveTo(34 * s, 4 * s);
+          ctx.lineTo(54 * s, -36 * s);
+        } else if (pose === 'shrug') {
+          ctx.moveTo(34 * s, 4 * s);
+          ctx.lineTo(56 * s, -12 * s);
+        } else if (pose === 'shield') {
+          ctx.moveTo(34 * s, 6 * s);
+          ctx.lineTo(60 * s, 8 * s);
+        } else {
+          ctx.moveTo(34 * s, 6 * s);
+          ctx.lineTo(48 * s, 40 * s);
+        }
+        ctx.stroke();
+
+        // Hands
+        ctx.fillStyle = '#f5c6a5';
+        if (pose === 'shhh') {
+          ctx.beginPath();
+          ctx.arc(8 * s, -26 * s, 8 * s, 0, Math.PI * 2);
+          ctx.fill();
+          roundRect(5 * s, -40 * s, 5 * s, 16 * s, 2.5 * s);
+          ctx.fill();
+        } else if (pose === 'pointUp') {
+          ctx.beginPath();
+          ctx.arc(56 * s, -40 * s, 8 * s, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pose === 'shrug') {
+          ctx.beginPath();
+          ctx.arc(-60 * s, -16 * s, 8 * s, 0, Math.PI * 2);
+          ctx.arc(60 * s, -16 * s, 8 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Neck
+        ctx.fillStyle = '#e8b490';
+        roundRect(-10 * s, -22 * s, 20 * s, 18 * s, 6 * s);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#f5c6a5';
+        roundRect(-27 * s, -74 * s, 54 * s, 58 * s, 18 * s);
+        ctx.fill();
+
+        // Ears
+        ctx.beginPath();
+        ctx.arc(-28 * s, -45 * s, 6.5 * s, 0, Math.PI * 2);
+        ctx.arc(28 * s, -45 * s, 6.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Neat beard
+        ctx.fillStyle = 'rgba(51, 38, 30, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(-25 * s, -38 * s);
+        ctx.quadraticCurveTo(-24 * s, -14 * s, 0, -14 * s);
+        ctx.quadraticCurveTo(24 * s, -14 * s, 25 * s, -38 * s);
+        ctx.lineTo(18 * s, -34 * s);
+        ctx.quadraticCurveTo(0, -24 * s, -18 * s, -34 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Swept dark brown hair
+        ctx.fillStyle = '#2b211a';
+        ctx.beginPath();
+        ctx.moveTo(-28 * s, -52 * s);
+        ctx.quadraticCurveTo(-30 * s, -82 * s, -4 * s, -84 * s);
+        ctx.quadraticCurveTo(28 * s, -85 * s, 30 * s, -52 * s);
+        ctx.quadraticCurveTo(18 * s, -64 * s, -6 * s, -62 * s);
+        ctx.quadraticCurveTo(-22 * s, -62 * s, -28 * s, -52 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eyebrows
+        ctx.strokeStyle = '#2b211a';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(-17 * s, -55 * s);
+        ctx.lineTo(-6 * s, -56 * s);
+        ctx.moveTo(6 * s, -56 * s);
+        ctx.lineTo(17 * s, -55 * s);
+        ctx.stroke();
+
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        if (blink) {
+          ctx.lineWidth = 2.5 * s;
+          ctx.beginPath();
+          ctx.moveTo(-15 * s, -46 * s);
+          ctx.lineTo(-8 * s, -46 * s);
+          ctx.moveTo(8 * s, -46 * s);
+          ctx.lineTo(15 * s, -46 * s);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-11 * s, -46 * s, 3.6 * s, 0, Math.PI * 2);
+          ctx.arc(11 * s, -46 * s, 3.6 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Mouth
+        ctx.strokeStyle = '#7c2d12';
+        ctx.lineWidth = 2.6 * s;
+        ctx.beginPath();
+        if (pose === 'shrug') {
+          ctx.moveTo(-8 * s, -28 * s);
+          ctx.lineTo(8 * s, -30 * s);
+        } else if (pose === 'shhh') {
+          ctx.arc(0, -28 * s, 3.5 * s, 0, Math.PI * 2);
+        } else {
+          ctx.arc(0, -32 * s, 9 * s, 0.15 * Math.PI, 0.85 * Math.PI);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCrewPerson(x, y, s, color, label, alpha) {
+        ctx.save();
+        ctx.globalAlpha = clamp(alpha, 0.16, 1);
+        ctx.translate(x, y);
+
+        ctx.fillStyle = color;
+        roundRect(-20 * s, -4 * s, 40 * s, 44 * s, 11 * s);
+        ctx.fill();
+
+        ctx.fillStyle = '#f5c6a5';
+        ctx.beginPath();
+        ctx.arc(0, -22 * s, 16 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, -28 * s, 16 * s, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(-16 * s, -30 * s, 38 * s, 4.5 * s);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-5 * s, -20 * s, 2.3 * s, 0, Math.PI * 2);
+        ctx.arc(5 * s, -20 * s, 2.3 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = `700 ${Math.round(12 * s)}px Inter, sans-serif`;
+        ctx.fillText(label, 0, 58 * s);
+
+        ctx.restore();
+      }
+
+      // SCENE 1 (Portrait): The Decision (2022)
+      function drawScene1(t) {
+        drawBackdrop('#1e293b', '#0f172a', 0.86);
+        const s = Math.min(W / 400, H / 500);
+
+        // Top Diagram Box
+        const pop = easeOutCubic(clamp(t / 0.65, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = pop;
+        const bx = W * 0.06;
+        const by = H * 0.06;
+        const bw = W * 0.88;
+        const bh = H * 0.34;
+        roundRect(bx, by, bw, bh, 20 * s);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `800 ${Math.round(13 * s)}px Inter, sans-serif`;
+        ctx.fillText('2022 • THE BIG IDEA', W * 0.5, by + 28 * s);
+
+        const cy = by + bh * 0.60;
+        const items = [
+          { x: bx + bw * 0.18, icon: '🎬', label: 'Film', col: '#38bdf8' },
+          { x: bx + bw * 0.50, icon: '🤖', label: 'AI', col: '#a78bfa' },
+          { x: bx + bw * 0.82, icon: '🚀', label: 'Startup', col: '#fbbf24' }
+        ];
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `800 ${Math.round(22 * s)}px Inter, sans-serif`;
+        ctx.fillText('+', bx + bw * 0.34, cy + 4 * s);
+        ctx.fillText('=', bx + bw * 0.66, cy + 4 * s);
+
+        items.forEach((it) => {
+          roundRect(it.x - 42 * s, cy - 38 * s, 84 * s, 76 * s, 14 * s);
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.95)';
+          ctx.fill();
+          ctx.strokeStyle = it.col;
+          ctx.lineWidth = 2 * s;
+          ctx.stroke();
+          ctx.font = `${Math.round(26 * s)}px sans-serif`;
+          ctx.fillText(it.icon, it.x, cy + 2 * s);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = `700 ${Math.round(12 * s)}px Inter, sans-serif`;
+          ctx.fillText(it.label, it.x, cy + 26 * s);
+        });
+        ctx.restore();
+
+        // Lightbulb over character
+        const bulbScale = easeOutBack(clamp(t * 1.4, 0, 1));
+        ctx.save();
+        ctx.translate(W * 0.50, H * 0.49);
+        ctx.scale(bulbScale, bulbScale);
+        ctx.beginPath();
+        ctx.arc(0, 0, 24 * s, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, 15 * s, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        roundRect(-6 * s, 13 * s, 12 * s, 7 * s, 3 * s);
+        ctx.fill();
+        ctx.restore();
+
+        // Character in lower half pointing up at the idea
+        drawFilmmaker(W * 0.50, H * 0.72, s * 0.95, t, { pose: 'pointUp' });
+      }
+
+      // SCENE 2 (Portrait): Stealth Mode
+      function drawScene2(t) {
+        drawBackdrop('#171c2b', '#090d16', 0.86);
+        const s = Math.min(W / 400, H / 500);
+
+        // Top Secret Vault Box
+        const vx = W * 0.08;
+        const vy = H * 0.07;
+        const vw = W * 0.84;
+        const vh = H * 0.38;
+
+        roundRect(vx, vy, vw, vh, 18 * s);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+
+        ctx.save();
+        roundRect(vx + 3, vy + 3, vw - 6, vh - 6, 16 * s);
+        ctx.clip();
+        const curtainDrop = easeOutCubic(clamp(t / 1.3, 0, 1)) * vh;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(vx, vy, vw, curtainDrop);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.08)';
+        ctx.lineWidth = 14 * s;
+        for (let i = -vw; i < vw * 2; i += 40 * s) {
+          ctx.beginPath();
+          ctx.moveTo(vx + i, vy);
+          ctx.lineTo(vx + i - vh, vy + vh);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.font = `${Math.round(42 * s)}px sans-serif`;
+        ctx.fillText('🔒', W * 0.5, vy + vh * 0.42);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `800 ${Math.round(18 * s)}px Inter, sans-serif`;
+        ctx.fillText('STEALTH MODE', W * 0.5, vy + vh * 0.66);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `600 ${Math.round(12.5 * s)}px Inter, sans-serif`;
+        ctx.fillText('2022 → 2026 • 16-Person Secret Team', W * 0.5, vy + vh * 0.83);
+
+        // Character below saying Shhh...
+        drawFilmmaker(W * 0.44, H * 0.72, s * 0.95, t, { pose: 'shhh' });
+
+        roundRect(W * 0.58, H * 0.53, 94 * s, 38 * s, 16 * s);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 ${Math.round(15 * s)}px Inter, sans-serif`;
+        ctx.fillText('Shhh...', W * 0.58 + 47 * s, H * 0.53 + 24 * s);
+      }
+
+      // SCENE 3 (Portrait): 8-Month Shoot
+      function drawScene3(t) {
+        drawBackdrop('#1b263b', '#0f172a', 0.86);
+        const s = Math.min(W / 400, H / 500);
+
+        // Top: AI Brain receiving clean film frames
+        const bx = W * 0.50;
+        const by = H * 0.20;
+        const pulse = 1 + Math.sin(t * 3.5) * 0.04;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(pulse, pulse);
+        roundRect(-108 * s, -58 * s, 216 * s, 116 * s, 20 * s);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.font = `${Math.round(34 * s)}px sans-serif`;
+        ctx.fillText('🧠', 0, -8 * s);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 ${Math.round(15 * s)}px Inter, sans-serif`;
+        ctx.fillText('Own AI Model', 0, 22 * s);
+        ctx.fillStyle = '#34d399';
+        ctx.font = `700 ${Math.round(12 * s)}px Inter, sans-serif`;
+        ctx.fillText('8 Months Clean Footage ✓', 0, 42 * s);
+        ctx.restore();
+
+        // Film frames flowing upward from camera into AI brain
+        const camX = W * 0.68;
+        const camY = H * 0.62;
+        for (let i = 0; i < 4; i++) {
+          const ft = (t * 0.48 + i * 0.25) % 1;
+          const fx = camX + (bx - camX) * ft;
+          const fy = (camY - 36 * s) + ((by + 62 * s) - (camY - 36 * s)) * ft;
+          roundRect(fx - 13 * s, fy - 10 * s, 26 * s, 20 * s, 4 * s);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(fx - 8 * s, fy - 5 * s, 16 * s, 10 * s);
+        }
+
+        // Camera on tripod (bottom right)
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.moveTo(camX, camY + 18 * s);
+        ctx.lineTo(camX - 24 * s, H * 0.86);
+        ctx.moveTo(camX, camY + 18 * s);
+        ctx.lineTo(camX + 24 * s, H * 0.86);
+        ctx.stroke();
+
+        ctx.fillStyle = '#334155';
+        roundRect(camX - 30 * s, camY - 18 * s, 60 * s, 38 * s, 8 * s);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+
+        [-14, 14].forEach((ox) => {
+          ctx.save();
+          ctx.translate(camX + ox * s, camY - 29 * s);
+          ctx.rotate(t * 2.5);
+          ctx.beginPath();
+          ctx.arc(0, 0, 11 * s, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2 * s;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-7 * s, 0);
+          ctx.lineTo(7 * s, 0);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        if (Math.sin(t * 6) > 0) {
+          ctx.beginPath();
+          ctx.arc(camX - 18 * s, camY - 6 * s, 4.5 * s, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef4444';
+          ctx.fill();
+        }
+
+        // Filmmaker (bottom left)
+        drawFilmmaker(W * 0.28, H * 0.72, s * 0.92, t, { pose: 'idle' });
+      }
+
+      // SCENE 4 (Portrait): Fixes Lighting & Wires, Keeps Actors
+      function drawScene4(t) {
+        drawBackdrop('#1e293b', '#0f172a', 0.90);
+        const s = Math.min(W / 400, H / 500);
+
+        const fx = W * 0.07;
+        const fy = H * 0.08;
+        const fw = W * 0.86;
+        const fh = H * 0.64;
+
+        roundRect(fx, fy, fw, fh, 18 * s);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+
+        const sweep = (Math.sin(t * 1.3 - 1.2) + 1) / 2;
+        const splitX = fx + 12 * s + sweep * (fw - 24 * s);
+
+        ctx.save();
+        roundRect(fx + 8 * s, fy + 8 * s, fw - 16 * s, fh - 16 * s, 12 * s);
+        ctx.clip();
+
+        // Right side: Gloomy + stunt wire
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.50, fy);
+        ctx.lineTo(W * 0.50, fy + fh * 0.54);
+        ctx.stroke();
+
+        // Left side: Warm sunset, wire erased
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(fx, fy, splitX - fx, fh);
+        ctx.clip();
+        const sky = ctx.createLinearGradient(fx, fy, fx, fy + fh);
+        sky.addColorStop(0, '#f59e0b');
+        sky.addColorStop(0.55, '#fb923c');
+        sky.addColorStop(1, '#3b2f4a');
+        ctx.fillStyle = sky;
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.beginPath();
+        ctx.arc(fx + fw * 0.24, fy + fh * 0.22, 26 * s, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fill();
+        ctx.restore();
+
+        drawFilmmaker(W * 0.50, fy + fh * 0.68, s * 0.88, t, { pose: 'idle' });
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.moveTo(splitX, fy);
+        ctx.lineTo(splitX, fy + fh);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#34d399';
+        ctx.font = `800 ${Math.round(13.5 * s)}px Inter, sans-serif`;
+        ctx.fillText('✨ AI Fixes Lighting & Erases Wires', W * 0.5, fy + fh + 32 * s);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `700 ${Math.round(13 * s)}px Inter, sans-serif`;
+        ctx.fillText('★ Real Actor Stays Untouched', W * 0.5, fy + fh + 56 * s);
+      }
+
+      // SCENE 5 (Portrait): Netflix $587M + Ethical Copyright Shield
+      function drawScene5(t) {
+        drawBackdrop('#192334', '#0f172a', 0.86);
+        const s = Math.min(W / 400, H / 500);
+
+        // Top: Red Netflix $587M Card
+        const floatY = Math.sin(t * 2.2) * 4 * s;
+        const nx = W * 0.50;
+        const ny = H * 0.21;
+        roundRect(nx - 134 * s, ny - 64 * s + floatY, 268 * s, 128 * s, 20 * s);
+        ctx.fillStyle = '#991b1b';
+        ctx.fill();
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fecaca';
+        ctx.font = `800 ${Math.round(13 * s)}px Inter, sans-serif`;
+        ctx.fillText('NETFLIX ACQUISITION', nx, ny - 26 * s + floatY);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.round(42 * s)}px Inter, sans-serif`;
+        ctx.fillText('$587M', nx, ny + 20 * s + floatY);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = `700 ${Math.round(12 * s)}px Inter, sans-serif`;
+        ctx.fillText('March 5, 2026', nx, ny + 46 * s + floatY);
+
+        // Bottom: Filmmaker + Green Copyright Shield
+        drawFilmmaker(W * 0.30, H * 0.72, s * 0.92, t, { pose: 'shield' });
+
+        const pop = easeOutBack(clamp(t * 1.4, 0, 1));
+        ctx.save();
+        ctx.translate(W * 0.68, H * 0.66);
+        ctx.scale(pop, pop);
+        ctx.beginPath();
+        ctx.moveTo(0, -64 * s);
+        ctx.lineTo(54 * s, -42 * s);
+        ctx.lineTo(46 * s, 22 * s);
+        ctx.quadraticCurveTo(0, 66 * s, 0, 66 * s);
+        ctx.quadraticCurveTo(0, 66 * s, -46 * s, 22 * s);
+        ctx.lineTo(-54 * s, -42 * s);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 4 * s;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#34d399';
+        ctx.font = `800 ${Math.round(28 * s)}px Inter, sans-serif`;
+        ctx.fillText('✓', 0, -6 * s);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 ${Math.round(12 * s)}px Inter, sans-serif`;
+        ctx.fillText('NO STOLEN', 0, 18 * s);
+        ctx.fillText('COPYRIGHT', 0, 34 * s);
+        ctx.restore();
+      }
+
+      // SCENE 6 (Portrait): Cynical View — Top Protected, Bottom Crew Squeezed
+      function drawScene6(t) {
+        drawBackdrop('#221722', '#0f172a', 0.92);
+        const s = Math.min(W / 400, H / 500);
+
+        // Top Half: Golden Spotlight on Actor/Director
+        const cx = W * 0.50;
+        const cone = ctx.createLinearGradient(cx, 0, cx, H * 0.46);
+        cone.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
+        cone.addColorStop(1, 'rgba(251, 191, 36, 0.02)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(cx - 45 * s, 0);
+        ctx.lineTo(cx + 45 * s, 0);
+        ctx.lineTo(cx + 150 * s, H * 0.46);
+        ctx.lineTo(cx - 150 * s, H * 0.46);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `800 ${Math.round(14 * s)}px Inter, sans-serif`;
+        ctx.fillText('★ PROTECTED: Actors & Directors', cx, H * 0.07);
+
+        drawFilmmaker(cx, H * 0.30, s * 0.72, t, { pose: 'idle' });
+
+        // Horizontal divider
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.08, H * 0.49);
+        ctx.lineTo(W * 0.92, H * 0.49);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Bottom Half: Crew fading as AI box moves in
+        const fadeProg = easeOutCubic(clamp((t - 0.5) / 2.2, 0, 1));
+        const crewAlpha = 1 - fadeProg * 0.78;
+        const shiftY = fadeProg * 14 * s;
+
+        ctx.fillStyle = '#fb7185';
+        ctx.font = `800 ${Math.round(14 * s)}px Inter, sans-serif`;
+        ctx.fillText('SQUEEZED BEHIND THE CAMERA', cx, H * 0.55);
+
+        // AI box
+        const aiAlpha = clamp((t - 0.8) / 0.9, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = aiAlpha;
+        roundRect(W * 0.14, H * 0.59, W * 0.72, 54 * s, 14 * s);
+        ctx.fillStyle = 'rgba(136, 19, 55, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2.2 * s;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.round(14 * s)}px Inter, sans-serif`;
+        ctx.fillText('🤖 AI Automation Takes Over', cx, H * 0.59 + 24 * s);
+        ctx.fillStyle = '#fecdd3';
+        ctx.font = `600 ${Math.round(11.5 * s)}px Inter, sans-serif`;
+        ctx.fillText('Fewer reshoots & crew hours', cx, H * 0.59 + 42 * s);
+        ctx.restore();
+
+        drawCrewPerson(W * 0.22, H * 0.82 + shiftY, s * 0.85, '#3b82f6', 'Lighting', crewAlpha);
+        drawCrewPerson(W * 0.50, H * 0.82 + shiftY, s * 0.85, '#8b5cf6', 'VFX Artist', crewAlpha);
+        drawCrewPerson(W * 0.78, H * 0.82 + shiftY, s * 0.85, '#ec4899', 'Colorist', crewAlpha);
+      }
+
+      // SCENE 7 (Portrait): The Irony (Balance Scale + Shrugging Filmmaker)
+      function drawScene7(t) {
+        drawBackdrop('#1e1b2e', '#0f172a', 0.86);
+        const s = Math.min(W / 400, H / 500);
+
+        // Top: Tilting Balance Scale
+        const cx = W * 0.50;
+        const pivotY = H * 0.34;
+        const tilt = easeOutCubic(clamp(t / 1.4, 0, 1)) * 0.20 + Math.sin(t * 2) * 0.02;
+
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(cx, pivotY);
+        ctx.lineTo(cx - 32 * s, pivotY + 64 * s);
+        ctx.lineTo(cx + 32 * s, pivotY + 64 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(cx, pivotY);
+        ctx.rotate(tilt);
+
+        roundRect(-150 * s, -5 * s, 300 * s, 10 * s, 5 * s);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fill();
+
+        // Left: Clean Copyright & Own Job Safe (rises)
+        ctx.save();
+        ctx.translate(-105 * s, -44 * s);
+        ctx.rotate(-tilt);
+        roundRect(-72 * s, -32 * s, 144 * s, 64 * s, 14 * s);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#34d399';
+        ctx.font = `800 ${Math.round(12 * s)}px Inter, sans-serif`;
+        ctx.fillText('✓ Clean Copyright', 0, -4 * s);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = `700 ${Math.round(11.5 * s)}px Inter, sans-serif`;
+        ctx.fillText('★ His Job Safe', 0, 16 * s);
+        ctx.restore();
+
+        // Right: Lost Crew Jobs (drops heavy)
+        ctx.save();
+        ctx.translate(105 * s, -44 * s);
+        ctx.rotate(-tilt);
+        roundRect(-72 * s, -32 * s, 144 * s, 64 * s, 14 * s);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
+        ctx.fill();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fb7185';
+        ctx.font = `800 ${Math.round(12.5 * s)}px Inter, sans-serif`;
+        ctx.fillText('✕ Lost Crew Jobs', 0, -4 * s);
+        ctx.fillStyle = '#fecdd3';
+        ctx.font = `600 ${Math.round(11 * s)}px Inter, sans-serif`;
+        ctx.fillText('Unaddressed', 0, 16 * s);
+        ctx.restore();
+
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(cx, pivotY, 8 * s, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+
+        // Bottom: Shrugging Filmmaker
+        drawFilmmaker(W * 0.50, H * 0.72, s * 0.92, t, { pose: 'shrug' });
+      }
+
+      // SCENE 8 (Portrait): Thought-Provoking Final Question
+      function drawScene8(t) {
+        drawBackdrop('#17192b', '#090d16', 0.86);
+        const s = Math.min(W / 400, H / 500);
+        const cx = W * 0.50;
+
+        // Swinging spotlight oscillating between Ethical (left) and Cynical (right)
+        const swing = Math.sin(t * 1.4);
+        const spotX = cx + swing * W * 0.25;
+        const cone = ctx.createLinearGradient(cx, 0, spotX, H * 0.52);
+        const isRight = swing > 0;
+        cone.addColorStop(0, isRight ? 'rgba(244, 63, 94, 0.24)' : 'rgba(16, 185, 129, 0.24)');
+        cone.addColorStop(1, 'rgba(15, 23, 42, 0.01)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(cx - 28 * s, 0);
+        ctx.lineTo(cx + 28 * s, 0);
+        ctx.lineTo(spotX + 110 * s, H * 0.52);
+        ctx.lineTo(spotX - 110 * s, H * 0.52);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pulsing big question badge at top
+        const qPulse = 1 + Math.sin(t * 3.0) * 0.06;
+        ctx.save();
+        ctx.translate(cx, H * 0.13);
+        ctx.scale(qPulse, qPulse);
+        ctx.beginPath();
+        ctx.arc(0, 0, 32 * s, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `800 ${Math.round(34 * s)}px Inter, sans-serif`;
+        ctx.fillText('?', 0, 12 * s);
+        ctx.restore();
+
+        // Two contrasting choice cards
+        const cardW = W * 0.42;
+        const cardH = 112 * s;
+        const cardY = H * 0.26;
+
+        // Left: Ethical Copyright
+        ctx.save();
+        ctx.globalAlpha = isRight ? 0.55 : 1;
+        roundRect(W * 0.05, cardY, cardW, cardH, 16 * s);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = isRight ? 1.8 * s : 3 * s;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.font = `${Math.round(24 * s)}px sans-serif`;
+        ctx.fillText('🛡️', W * 0.05 + cardW / 2, cardY + 34 * s);
+        ctx.fillStyle = '#34d399';
+        ctx.font = `800 ${Math.round(13 * s)}px Inter, sans-serif`;
+        ctx.fillText('ETHICAL AI?', W * 0.05 + cardW / 2, cardY + 62 * s);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `600 ${Math.round(11 * s)}px Inter, sans-serif`;
+        ctx.fillText('No stolen copyright', W * 0.05 + cardW / 2, cardY + 84 * s);
+        ctx.fillText('Real actors stay', W * 0.05 + cardW / 2, cardY + 100 * s);
+        ctx.restore();
+
+        // Right: Self-Interest / Cash-In
+        ctx.save();
+        ctx.globalAlpha = isRight ? 1 : 0.55;
+        roundRect(W * 0.53, cardY, cardW, cardH, 16 * s);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = isRight ? 3 * s : 1.8 * s;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.font = `${Math.round(24 * s)}px sans-serif`;
+        ctx.fillText('💰', W * 0.53 + cardW / 2, cardY + 34 * s);
+        ctx.fillStyle = '#fb7185';
+        ctx.font = `800 ${Math.round(13 * s)}px Inter, sans-serif`;
+        ctx.fillText('OR CASH-IN?', W * 0.53 + cardW / 2, cardY + 62 * s);
+        ctx.fillStyle = '#fecdd3';
+        ctx.font = `600 ${Math.round(11 * s)}px Inter, sans-serif`;
+        ctx.fillText('$587M payday', W * 0.53 + cardW / 2, cardY + 84 * s);
+        ctx.fillText('Crew jobs sacrificed', W * 0.53 + cardW / 2, cardY + 100 * s);
+        ctx.restore();
+
+        // "VS" pill in middle
+        ctx.beginPath();
+        ctx.arc(cx, cardY + cardH / 2, 16 * s, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = `800 ${Math.round(11 * s)}px Inter, sans-serif`;
+        ctx.fillText('OR', cx, cardY + cardH / 2 + 4 * s);
+
+        // Filmmaker below shrugging at the crossroads
+        drawFilmmaker(cx, H * 0.72, s * 0.90, t, { pose: 'shrug' });
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        if (current === 0) drawScene1(sceneTime);
+        else if (current === 1) drawScene2(sceneTime);
+        else if (current === 2) drawScene3(sceneTime);
+        else if (current === 3) drawScene4(sceneTime);
+        else if (current === 4) drawScene5(sceneTime);
+        else if (current === 5) drawScene6(sceneTime);
+        else if (current === 6) drawScene7(sceneTime);
+        else drawScene8(sceneTime);
+      }
+
+      function updateUI() {
+        oneLiner.textContent = SCENES[current].line;
+        oneLiner.classList.remove('caption-fade');
+        void oneLiner.offsetWidth;
+        oneLiner.classList.add('caption-fade');
+
+        prevBtn.disabled = current === 0;
+        nextLabel.textContent = current === SCENES.length - 1 ? 'Start Over' : 'Next';
+      }
+
+      function goTo(idx, shouldSpeak) {
+        current = idx;
+        sceneTime = 0;
+        updateUI();
+        render();
+        if (shouldSpeak) {
+          speakIfFirstTime(current);
+        } else {
+          stopSpeech();
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.08, (ts - lastTs) / 1000);
+        lastTs = ts;
+        sceneTime += dt;
+        render();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function unlockAudioOnFirstGesture() {
+        ensureMusicStarted();
+        if (current === 0 && !spokenScenes.has(0)) {
+          speakIfFirstTime(0);
+        }
+      }
+
+      document.addEventListener('pointerdown', unlockAudioOnFirstGesture, { once: true });
+
+      prevBtn.addEventListener('click', () => {
+        ensureMusicStarted();
+        if (current > 0) goTo(current - 1, false);
+      });
+
+      nextBtn.addEventListener('click', () => {
+        ensureMusicStarted();
+        if (current < SCENES.length - 1) {
+          goTo(current + 1, true);
+        } else {
+          spokenScenes.clear();
+          goTo(0, true);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        ensureMusicStarted();
+        if (e.code === 'ArrowRight') nextBtn.click();
+        else if (e.code === 'ArrowLeft' && current > 0) prevBtn.click();
+      });
+
+      window.addEventListener('resize', () => {
+        resize();
+        render();
+      });
+
+      window.onload = function () {
+        resize();
+        updateUI();
+        ensureMusicStarted();
+        speakIfFirstTime(0);
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTs = 0;
+        rafId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
