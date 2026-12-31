@@ -10,46 +10,51 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: #0b1120;
       color: #f8fafc;
-      margin: 0;
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px;
+      padding: 8px 10px;
     }
     .phone-shell {
       width: 100%;
       max-width: 440px;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
     }
     .caption-banner {
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      border: 2px solid #f59e0b;
-      border-radius: 16px;
-      padding: 14px 16px;
-      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.16);
-      min-height: 98px;
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.14);
+      min-height: 54px;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
+      flex-shrink: 0;
     }
     .stage-box {
       width: 100%;
-      aspect-ratio: 4 / 5;
-      min-height: 360px;
-      max-height: 68vh;
-      border-radius: 20px;
+      flex: 1 1 auto;
+      min-height: 0;
+      border-radius: 16px;
       overflow: hidden;
       background: #1e293b;
-      border: 2px solid rgba(148, 163, 184, 0.22);
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
       position: relative;
     }
     #storyCanvas {
@@ -69,30 +74,30 @@
 <body>
   <div class="phone-shell">
 
-    <!-- 1. Prominent One-Line Explanation Banner at the Top -->
+    <!-- 1. Compact Explanation Banner at the Top -->
     <header class="caption-banner">
-      <h1 id="oneLiner" class="text-base sm:text-lg font-bold text-white leading-snug">
+      <h1 id="oneLiner" class="text-xs sm:text-[13px] font-bold text-white leading-snug">
         In 2022, Ben Affleck decided to start his own AI filmmaking company called InterPositive. He wanted to build AI tools designed specifically for real movie sets.
       </h1>
     </header>
 
-    <!-- 2. Previous / Next Controls Directly Under the Banner -->
-    <nav class="grid grid-cols-2 gap-2">
-      <button id="prevBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold text-sm transition flex items-center justify-center gap-2">
+    <!-- 2. Compact Previous / Next Controls Directly Under the Banner -->
+    <nav class="grid grid-cols-2 gap-2 shrink-0">
+      <button id="prevBtn" type="button" class="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
         <span>←</span><span>Previous</span>
       </button>
-      <button id="nextBtn" type="button" class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2">
+      <button id="nextBtn" type="button" class="py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5">
         <span id="nextLabel">Next</span><span>→</span>
       </button>
     </nav>
 
-    <!-- 3. Portrait-Friendly Cartoon Animation Stage Underneath -->
+    <!-- 3. Portrait-Friendly Cartoon Animation Stage Filling Remaining Screen -->
     <main class="stage-box">
       <canvas id="storyCanvas"></canvas>
     </main>
 
-    <!-- Return to Home -->
-    <a href="index.html" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm text-center transition no-underline">
+    <!-- Compact Return to Home -->
+    <a href="index.html" class="w-full py-1.5 px-3 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs text-center transition no-underline shrink-0">
       ← Return to Home
     </a>
 
@@ -107,7 +112,7 @@
         { line: 'The AI works on a movie\'s own raw footage to fix lighting, backgrounds, and stunt wires. It leaves the real actors\' performances completely untouched.' },
         { line: 'In March 2026, Netflix bought the startup for a reported $587 million. Affleck called his approach ethical because no copyrighted work was stolen.' },
         { line: 'The cynical view: automating lighting, color, and effects still wipes out crew jobs behind the camera. Fewer reshoots mean fewer hours for VFX and lighting workers.' },
-        { line: 'The irony: fixing copyright protects Affleck\'s own top-tier roles as an actor and director. Meanwhile, the jobs being automated sit below his pay grade.' },
+        { line: 'The irony: fixing copyright protects Affleck\'s own top-tier roles as an actor and director. The jobs that sit below Affleck\'s pay grade get automated by his company.' },
         { line: 'What do you think? Is Affleck\'s AI startup truly ethical because it respects copyright—or is it a $587M cash-in that sacrifices crew jobs while keeping his own safe?' }
       ];
 
@@ -216,7 +221,7 @@
         const rect = canvas.parentElement.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         W = Math.max(280, rect.width);
-        H = Math.max(320, rect.height);
+        H = Math.max(200, rect.height);
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -701,7 +706,141 @@
         drawFilmmaker(W * 0.28, H * 0.72, s * 0.92, t, { pose: 'idle' });
       }
 
-      // SCENE 4 (Portrait): Fixes Lighting & Wires, Keeps Actors
+      // Crouched cliff-clinging actor pose for Scene 4
+      function drawCrouchedActor(x, y, s, t) {
+        const breathe = Math.sin(t * 2.8) * 1.5 * s;
+        const blink = (t % 4.2) > 4.05;
+
+        ctx.save();
+        ctx.translate(x, y + breathe);
+
+        // Back leg (braced lower on cliff slope)
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 14 * s;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10 * s, 16 * s);
+        ctx.lineTo(-26 * s, 32 * s);
+        ctx.lineTo(-14 * s, 54 * s);
+        ctx.stroke();
+
+        // Back boot
+        ctx.fillStyle = '#0f172a';
+        roundRect(-18 * s, 48 * s, 22 * s, 10 * s, 4 * s);
+        ctx.fill();
+
+        // Front leg (bent high in crouch on cliff ledge)
+        ctx.strokeStyle = '#273549';
+        ctx.lineWidth = 15 * s;
+        ctx.beginPath();
+        ctx.moveTo(4 * s, 16 * s);
+        ctx.lineTo(-10 * s, 10 * s);
+        ctx.lineTo(12 * s, 38 * s);
+        ctx.stroke();
+
+        // Front boot planted on ledge
+        ctx.fillStyle = '#0f172a';
+        roundRect(6 * s, 34 * s, 24 * s, 10 * s, 4 * s);
+        ctx.fill();
+
+        // Leaning crouched torso (action jacket)
+        ctx.save();
+        ctx.rotate(0.28);
+        ctx.fillStyle = '#334155';
+        roundRect(-24 * s, -28 * s, 48 * s, 50 * s, 14 * s);
+        ctx.fill();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        // Back arm reaching up to grip the cliff wall
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 12 * s;
+        ctx.beginPath();
+        ctx.moveTo(8 * s, -14 * s);
+        ctx.lineTo(30 * s, -24 * s);
+        ctx.lineTo(42 * s, -38 * s);
+        ctx.stroke();
+        ctx.fillStyle = '#f5c6a5';
+        ctx.beginPath();
+        ctx.arc(44 * s, -40 * s, 6.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front arm bracing down onto the rock ledge
+        ctx.strokeStyle = '#3b4a62';
+        ctx.lineWidth = 12 * s;
+        ctx.beginPath();
+        ctx.moveTo(-4 * s, -6 * s);
+        ctx.lineTo(18 * s, 10 * s);
+        ctx.lineTo(32 * s, 26 * s);
+        ctx.stroke();
+        ctx.fillStyle = '#f5c6a5';
+        ctx.beginPath();
+        ctx.arc(34 * s, 28 * s, 6.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head (looking slightly forward/up toward cliff)
+        ctx.save();
+        ctx.translate(8 * s, -44 * s);
+        ctx.fillStyle = '#f5c6a5';
+        roundRect(-21 * s, -22 * s, 42 * s, 44 * s, 14 * s);
+        ctx.fill();
+
+        // Neat beard
+        ctx.fillStyle = 'rgba(51, 38, 30, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(-19 * s, 2 * s);
+        ctx.quadraticCurveTo(-18 * s, 22 * s, 0, 22 * s);
+        ctx.quadraticCurveTo(18 * s, 22 * s, 19 * s, 2 * s);
+        ctx.lineTo(13 * s, 5 * s);
+        ctx.quadraticCurveTo(0, 13 * s, -13 * s, 5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Swept dark brown hair
+        ctx.fillStyle = '#2b211a';
+        ctx.beginPath();
+        ctx.moveTo(-22 * s, -6 * s);
+        ctx.quadraticCurveTo(-24 * s, -30 * s, -2 * s, -31 * s);
+        ctx.quadraticCurveTo(22 * s, -31 * s, 23 * s, -6 * s);
+        ctx.quadraticCurveTo(14 * s, -16 * s, -5 * s, -14 * s);
+        ctx.quadraticCurveTo(-16 * s, -14 * s, -22 * s, -6 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        if (blink) {
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2 * s;
+          ctx.beginPath();
+          ctx.moveTo(-10 * s, -4 * s);
+          ctx.lineTo(-4 * s, -4 * s);
+          ctx.moveTo(5 * s, -4 * s);
+          ctx.lineTo(11 * s, -4 * s);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-7 * s, -4 * s, 2.8 * s, 0, Math.PI * 2);
+          ctx.arc(8 * s, -4 * s, 2.8 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Focused mouth
+        ctx.strokeStyle = '#7c2d12';
+        ctx.lineWidth = 2.2 * s;
+        ctx.beginPath();
+        ctx.moveTo(-5 * s, 10 * s);
+        ctx.lineTo(6 * s, 9 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      // SCENE 4 (Portrait): Fixes Lighting, Wires & Superimposes Cliff Face
       function drawScene4(t) {
         drawBackdrop('#1e293b', '#0f172a', 0.90);
         const s = Math.min(W / 400, H / 500);
@@ -718,42 +857,126 @@
         ctx.lineWidth = 3 * s;
         ctx.stroke();
 
-        const sweep = (Math.sin(t * 1.3 - 1.2) + 1) / 2;
+        const sweep = (Math.sin(t * 1.2 - 1.2) + 1) / 2;
         const splitX = fx + 12 * s + sweep * (fw - 24 * s);
+
+        const ax = fx + fw * 0.48;
+        const ay = fy + fh * 0.56;
 
         ctx.save();
         roundRect(fx + 8 * s, fy + 8 * s, fw - 16 * s, fh - 16 * s, 12 * s);
         ctx.clip();
 
-        // Right side: Gloomy + stunt wire
+        // RIGHT / BEFORE SIDE: Plain gray studio wall + stunt wire (NO cliff!)
         ctx.fillStyle = '#334155';
         ctx.fillRect(fx, fy, fw, fh);
+
+        // Subtle studio backing grid so it clearly reads as empty studio wall
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.lineWidth = 1;
+        for (let gx = fx + 28 * s; gx < fx + fw; gx += 28 * s) {
+          ctx.beginPath();
+          ctx.moveTo(gx, fy);
+          ctx.lineTo(gx, fy + fh);
+          ctx.stroke();
+        }
+        for (let gy = fy + 28 * s; gy < fy + fh; gy += 28 * s) {
+          ctx.beginPath();
+          ctx.moveTo(fx, gy);
+          ctx.lineTo(fx + fw, gy);
+          ctx.stroke();
+        }
+
+        // Stunt wire suspending crouched actor in mid-air
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 2.5 * s;
         ctx.beginPath();
-        ctx.moveTo(W * 0.50, fy);
-        ctx.lineTo(W * 0.50, fy + fh * 0.54);
+        ctx.moveTo(ax - 2 * s, fy);
+        ctx.lineTo(ax - 2 * s, ay + 2 * s);
         ctx.stroke();
 
-        // Left side: Warm sunset, wire erased
+        // LEFT / AFTER AI SIDE: Orange sunset + sun + superimposed rocky cliff face (ONLY here!)
         ctx.save();
         ctx.beginPath();
         ctx.rect(fx, fy, splitX - fx, fh);
         ctx.clip();
+
         const sky = ctx.createLinearGradient(fx, fy, fx, fy + fh);
         sky.addColorStop(0, '#f59e0b');
         sky.addColorStop(0.55, '#fb923c');
         sky.addColorStop(1, '#3b2f4a');
         ctx.fillStyle = sky;
         ctx.fillRect(fx, fy, fw, fh);
+
+        // Glowing sun in upper left
         ctx.beginPath();
-        ctx.arc(fx + fw * 0.24, fy + fh * 0.22, 26 * s, 0, Math.PI * 2);
+        ctx.arc(fx + fw * 0.22, fy + fh * 0.22, 26 * s, 0, Math.PI * 2);
         ctx.fillStyle = '#fef08a';
         ctx.fill();
+
+        // Distant mountain ridge silhouette
+        ctx.fillStyle = 'rgba(67, 20, 7, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(fx, fy + fh);
+        ctx.lineTo(fx, fy + fh * 0.72);
+        ctx.lineTo(fx + fw * 0.22, fy + fh * 0.58);
+        ctx.lineTo(fx + fw * 0.44, fy + fh * 0.70);
+        ctx.lineTo(fx + fw, fy + fh * 0.65);
+        ctx.lineTo(fx + fw, fy + fh);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dramatic rocky cliff face & ledge directly under/behind crouched actor
+        ctx.beginPath();
+        ctx.moveTo(ax - 36 * s, fy + fh);
+        ctx.lineTo(ax - 24 * s, ay + 54 * s);
+        ctx.lineTo(ax - 10 * s, ay + 40 * s);
+        ctx.lineTo(ax + 24 * s, ay + 36 * s);
+        ctx.lineTo(ax + 34 * s, ay + 18 * s);
+        ctx.lineTo(ax + 38 * s, ay - 22 * s);
+        ctx.lineTo(ax + 44 * s, ay - 52 * s);
+        ctx.lineTo(ax + 62 * s, fy + fh * 0.08);
+        ctx.lineTo(fx + fw, fy + fh * 0.04);
+        ctx.lineTo(fx + fw, fy + fh);
+        ctx.closePath();
+        const cliffGrad = ctx.createLinearGradient(ax - 20 * s, ay - 40 * s, fx + fw, fy + fh);
+        cliffGrad.addColorStop(0, '#57372a');
+        cliffGrad.addColorStop(0.5, '#3b241d');
+        cliffGrad.addColorStop(1, '#1f1412');
+        ctx.fillStyle = cliffGrad;
+        ctx.fill();
+
+        // Warm sunset highlight along the jagged cliff edge facing the sun
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(ax - 34 * s, fy + fh);
+        ctx.lineTo(ax - 24 * s, ay + 54 * s);
+        ctx.lineTo(ax - 10 * s, ay + 40 * s);
+        ctx.lineTo(ax + 24 * s, ay + 36 * s);
+        ctx.lineTo(ax + 34 * s, ay + 18 * s);
+        ctx.lineTo(ax + 38 * s, ay - 22 * s);
+        ctx.lineTo(ax + 44 * s, ay - 52 * s);
+        ctx.lineTo(ax + 62 * s, fy + fh * 0.08);
+        ctx.stroke();
+
+        // Subtle rock fracture lines
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.25)';
+        ctx.lineWidth = 1.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(ax + 24 * s, ay + 36 * s);
+        ctx.lineTo(ax + 52 * s, ay + 50 * s);
+        ctx.moveTo(ax + 38 * s, ay - 22 * s);
+        ctx.lineTo(ax + 70 * s, ay - 8 * s);
+        ctx.moveTo(ax - 10 * s, ay + 40 * s);
+        ctx.lineTo(ax + 12 * s, ay + 64 * s);
+        ctx.stroke();
         ctx.restore();
 
-        drawFilmmaker(W * 0.50, fy + fh * 0.68, s * 0.88, t, { pose: 'idle' });
+        // Crouched Actor (identical on both sides — untouched performance!)
+        drawCrouchedActor(ax, ay, s * 0.90, t);
 
+        // Glowing green AI split-screen wipe bar
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 4 * s;
         ctx.beginPath();
@@ -765,10 +988,10 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = '#34d399';
         ctx.font = `800 ${Math.round(13.5 * s)}px Inter, sans-serif`;
-        ctx.fillText('✨ AI Fixes Lighting & Erases Wires', W * 0.5, fy + fh + 32 * s);
+        ctx.fillText('✨ AI Adds Cliff, Sunset & Erases Wire', W * 0.5, fy + fh + 28 * s);
         ctx.fillStyle = '#fbbf24';
         ctx.font = `700 ${Math.round(13 * s)}px Inter, sans-serif`;
-        ctx.fillText('★ Real Actor Stays Untouched', W * 0.5, fy + fh + 56 * s);
+        ctx.fillText('★ Real Crouched Actor Untouched', W * 0.5, fy + fh + 50 * s);
       }
 
       // SCENE 5 (Portrait): Netflix $587M + Ethical Copyright Shield
